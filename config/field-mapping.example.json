@@ -1,0 +1,114 @@
+{
+  "_설명": "모든 필드명과 코드값은 지어낸 예시다. config/field-mapping.json으로 복사해 실제 값으로 바꾼다.",
+  "codes": {
+    "documentKind": { "TAX_INVOICE": "doc-a", "INVOICE": "doc-b", "PURCHASE_TAX_INVOICE": "doc-c", "PURCHASE_INVOICE": "doc-d", "AMENDED_TAX_INVOICE": "doc-e", "AMENDED_INVOICE": "doc-f" },
+    "taxation": { "TAXABLE": "tax-a", "ZERO_RATED": "tax-b", "EXEMPT": "tax-c" },
+    "settlement": { "RECEIPT": "pay-a", "CLAIM": "pay-b" },
+    "deliveryTarget": { "PARTNER": "to-a", "TAX_OFFICE": "to-b" },
+    "amendReason": { "CORRECTION": "why-a", "AMOUNT_CHANGE": "why-b", "RETURNED": "why-c", "CANCELLED": "why-d", "LOCAL_LC": "why-e", "DUPLICATED": "why-f" },
+    "yesNo": { "Y": "yes", "N": "no" },
+    "invoiceKind": { "TAX": "kind-a", "NON_TAX": "kind-b" },
+    "direction": { "SALES": "dir-a", "PURCHASE": "dir-b" },
+    "issueMode": { "ALL": "mode-a", "FORWARD": "mode-b", "REVERSE": "mode-c" },
+    "dateBasis": { "WRITTEN": "by-a", "ISSUED": "by-b", "SENT": "by-c" }
+  },
+  "issue": {
+    "request": {
+      "demoSource": "$channel",
+      "demoOwner": "$companyBusinessNo",
+      "demoSheets": [
+        {
+          "writer": "$requesterId",
+          "sheetKind": "$documentKind|code:documentKind",
+          "fixReason": "$amendReason|code:amendReason",
+          "previousSheet": "$originalApprovalId",
+          "sendTo": "$deliveryTarget|code:deliveryTarget",
+          "taxGroup": "$taxation|code:taxation",
+          "payGroup": "$settlement|code:settlement",
+          "sheetDay": "$writtenOn",
+          "sums": { "net": "$supplyTotal", "vat": "$taxTotal", "all": "$grandTotal" },
+          "paid": { "cash": "$paidCash", "check": "$paidCheck", "note": "$paidNote", "credit": "$paidCredit" },
+          "seller": {
+            "bizId": "$supplier.businessNo", "title": "$supplier.name", "ceo": "$supplier.ceo",
+            "type": "$supplier.businessType", "item": "$supplier.businessItem",
+            "post": "$supplier.postcode", "street": "$supplier.address", "room": "$supplier.addressDetail",
+            "person": "$supplier.contact", "mail": "$supplier.email",
+            "phone": ["$supplier.phone1", "$supplier.phone2", "$supplier.phone3"]
+          },
+          "purchaser": {
+            "bizId": "$buyer.businessNo", "title": "$buyer.name", "ceo": "$buyer.ceo",
+            "type": "$buyer.businessType", "item": "$buyer.businessItem",
+            "post": "$buyer.postcode", "street": "$buyer.address", "room": "$buyer.addressDetail",
+            "person": "$buyer.contact", "mail": "$buyer.email",
+            "phone": ["$buyer.phone1", "$buyer.phone2", "$buyer.phone3"]
+          },
+          "memo": "$note",
+          "textAlert": "$smsRequested|code:yesNo"
+        }
+      ],
+      "demoLines": {
+        "$each": "lines",
+        "$item": {
+          "writer": "$requesterId",
+          "no": "$.lineNo", "yyyy": "$.year", "mm": "$.month", "dd": "$.day",
+          "goods": "$.product", "size": "$.spec",
+          "count": "$.quantity|number", "price": "$.unitPrice|number",
+          "net": "$.supply|number", "vat": "$.tax|number", "memo": "$.note"
+        }
+      }
+    },
+    "response": {
+      "success": [{ "path": "outcome.ok", "equals": "yes" }],
+      "code": ["outcome.no", "body.failNo"],
+      "message": ["outcome.text", "body.failText"],
+      "fields": { "approvalNumber": "body.receipt" }
+    }
+  },
+  "list": {
+    "request": {
+      "demoSource": "$channel",
+      "demoOwner": "$companyBusinessNo",
+      "kind": "$invoiceKind|code:invoiceKind",
+      "side": "$direction|code:direction",
+      "mode": "$issueMode|code:issueMode",
+      "withLines": "$includeLines|code:yesNo"
+    },
+    "response": {
+      "success": [{ "path": "outcome.ok", "equals": "yes" }],
+      "code": ["outcome.no", "body.failNo"],
+      "message": ["outcome.text", "body.failText"],
+      "rows": "body.rows",
+      "rowFields": {
+        "writtenOn": "sheetDay", "issuedOn": "issueDay", "approvalNumber": "receipt",
+        "supplierName": "seller", "buyerName": "purchaser",
+        "supply": "net", "tax": "vat", "total": "all",
+        "invoiceKindName": "kindText", "issueModeName": "modeText"
+      }
+    }
+  },
+  "state": {
+    "request": {
+      "demoSource": "$channel",
+      "demoOwner": "$companyBusinessNo",
+      "filter": {
+        "basis": "$dateBasis|code:dateBasis",
+        "since": "$from",
+        "until": "$to",
+        "writer": "$requesterId"
+      }
+    },
+    "response": {
+      "success": [{ "path": "outcome.ok", "equals": "yes" }],
+      "code": ["outcome.no", "body.failNo"],
+      "message": ["outcome.text", "body.failText"],
+      "fields": { "totalCount": "body.size" },
+      "rows": "body.rows",
+      "rowFields": {
+        "requesterId": "writer", "issuedOn": "issueDay",
+        "stateCode": "step", "stateName": "stepText", "stateAt": "stepTime",
+        "outcomeCode": "officeNo", "outcomeMessage": "officeText",
+        "deleted": "gone|code:yesNo", "issuanceId": "sheetKey"
+      }
+    }
+  }
+}

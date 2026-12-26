@@ -1,0 +1,40 @@
+name: tax-invoice-demo
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      # 이 compose 안에서만 쓰는 데모용 계정이다. DB 포트는 외부로 열지 않는다.
+      POSTGRES_DB: tax_invoice_demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: demo
+      TZ: Asia/Seoul
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U demo -d tax_invoice_demo"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    # .env가 없으면 가짜 API(mock)로 실행된다.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/tax_invoice_demo
+      SPRING_DATASOURCE_USERNAME: demo
+      SPRING_DATASOURCE_PASSWORD: demo
+    volumes:
+      - ./config:/app/config:ro
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+
+volumes:
+  db-data:

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <conversionRule conversionWord="clr"
+                    class="org.springframework.boot.logging.logback.ColorConverter"/>
+    <!-- 메시지와 예외 모두 개인정보·토큰을 가린 뒤 출력한다 -->
+    <conversionRule conversionWord="maskedMsg"
+                    class="com.example.taxinvoice.logging.MaskedMessageConverter"/>
+    <conversionRule conversionWord="maskedEx"
+                    class="com.example.taxinvoice.logging.MaskedThrowableConverter"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%clr(%d{HH:mm:ss.SSS}){faint} %clr(%-5level) %clr(│){faint} %clr(%-36.36logger{32}){cyan} %clr(:){faint} %maskedMsg%n%maskedEx</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- DEBUG로 낮추면 MyBatis가 SQL 값을 출력하므로 INFO로 고정한다 -->
+    <logger name="com.example.taxinvoice" level="INFO"/>
+    <logger name="org.springframework"    level="WARN"/>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+
+</configuration>

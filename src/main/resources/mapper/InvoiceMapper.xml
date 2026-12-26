@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.taxinvoice.repository.InvoiceMapper">
+
+    <insert id="insertInvoice" useGeneratedKeys="true" keyProperty="id.value" keyColumn="id">
+        INSERT INTO invoice (
+            requester_id, document_kind, amend_reason, original_approval_id,
+            delivery_target, taxation, settlement, written_on,
+            supply_total, tax_total, grand_total, paid_cash,
+            paid_check, paid_note, paid_credit, supplier_business_no,
+            supplier_name, supplier_ceo, supplier_business_type, supplier_business_item,
+            supplier_postcode, supplier_address, supplier_address_detail, supplier_contact,
+            supplier_phone, supplier_email, buyer_business_no, buyer_name,
+            buyer_ceo, buyer_business_type, buyer_business_item, buyer_postcode,
+            buyer_address, buyer_address_detail, buyer_contact, buyer_phone,
+            buyer_email, note, sms_requested
+        ) VALUES (
+            #{r.requesterId}, #{r.documentKind},
+            #{r.amendReason}, #{r.originalApprovalId},
+            #{r.deliveryTarget}, #{r.taxation},
+            #{r.settlement}, #{r.writtenOn},
+            CAST(NULLIF(#{r.supplyTotal}, '') AS NUMERIC), CAST(NULLIF(#{r.taxTotal}, '') AS NUMERIC),
+            CAST(NULLIF(#{r.grandTotal}, '') AS NUMERIC), CAST(NULLIF(#{r.paidCash}, '') AS NUMERIC),
+            CAST(NULLIF(#{r.paidCheck}, '') AS NUMERIC), CAST(NULLIF(#{r.paidNote}, '') AS NUMERIC),
+            CAST(NULLIF(#{r.paidCredit}, '') AS NUMERIC), #{r.supplier.businessNo},
+            #{r.supplier.name}, #{r.supplier.ceo},
+            #{r.supplier.businessType}, #{r.supplier.businessItem},
+            #{r.supplier.postcode}, #{r.supplier.address},
+            #{r.supplier.addressDetail}, #{r.supplier.contact},
+            #{r.supplier.phone}, #{r.supplier.email},
+            #{r.buyer.businessNo}, #{r.buyer.name},
+            #{r.buyer.ceo}, #{r.buyer.businessType},
+            #{r.buyer.businessItem}, #{r.buyer.postcode},
+            #{r.buyer.address}, #{r.buyer.addressDetail},
+            #{r.buyer.contact}, #{r.buyer.phone},
+            #{r.buyer.email}, #{r.note},
+            COALESCE(#{r.smsRequested}, 'N') = 'Y'
+        )
+    </insert>
+
+    <insert id="insertLine">
+        INSERT INTO invoice_line (
+            invoice_id, line_no, year, month, day, product, spec,
+            quantity, unit_price, supply, tax, note
+        ) VALUES (
+            #{invoiceId}, #{line.lineNo}, #{line.year}, #{line.month}, #{line.day}, #{line.product}, #{line.spec},
+            CAST(NULLIF(#{line.quantity}, '') AS NUMERIC), CAST(NULLIF(#{line.unitPrice}, '') AS NUMERIC),
+            CAST(NULLIF(#{line.supply}, '') AS NUMERIC), CAST(NULLIF(#{line.tax}, '') AS NUMERIC), #{line.note}
+        )
+    </insert>
+
+    <update id="updateOutcome">
+        UPDATE invoice
+        SET status = #{status},
+            outcome_code = #{result.code},
+            outcome_message = #{result.message},
+            approval_number = #{result.approvalNumber},
+            updated_at = now()
+        WHERE id = #{invoiceId}
+    </update>
+
+</mapper>
