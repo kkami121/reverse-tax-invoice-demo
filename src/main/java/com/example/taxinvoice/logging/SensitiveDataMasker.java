@@ -37,6 +37,6 @@ public final class SensitiveDataMasker {
         if (name == null || name.isBlank()) {
             return "";
         }
-        return name.charAt(0) + "*".repeat(name.length() - 1);
+        return name.length() == 1 ? "*" : name.charAt(0) + "*".repeat(name.length() - 1);
     }
 }

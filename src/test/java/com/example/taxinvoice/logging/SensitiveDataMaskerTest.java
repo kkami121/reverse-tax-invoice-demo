@@ -21,5 +21,6 @@ class SensitiveDataMaskerTest {
     @Test
     void masksName() {
         assertThat(SensitiveDataMasker.maskName("홍길동")).isEqualTo("홍**");
+        assertThat(SensitiveDataMasker.maskName("홍")).isEqualTo("*");
     }
 }

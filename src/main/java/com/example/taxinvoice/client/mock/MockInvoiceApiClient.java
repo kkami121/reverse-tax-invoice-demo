@@ -58,12 +58,12 @@ public class MockInvoiceApiClient implements InvoiceApiClient {
         addSamples();
     }
 
-    /** 매출 정발행 14건, 매입 역발행 14건, 계산서(면세) 4건. */
+    /** 매출 정발행 12건, 매입 역발행 16건, 면세 계산서 4건. */
     private void addSamples() {
         LocalDateTime base = LocalDateTime.now(clock).withHour(9).withMinute(0).withSecond(0).withNano(0);
         for (int i = 32; i >= 1; i--) {
             boolean taxable = i % 8 != 0;
-            boolean sales = i % 2 == 0 ? i % 4 == 0 || i % 8 == 2 : i % 8 == 5;
+            boolean sales = Set.of(0, 2, 4, 5).contains(i % 8);
             String partner = SAMPLE_PARTNERS.get(i % SAMPLE_PARTNERS.size());
             LocalDateTime issuedAt = base.minusDays(i).plusMinutes(i * 7L);
             long supply = (i % 9 + 1) * 100_000L;
