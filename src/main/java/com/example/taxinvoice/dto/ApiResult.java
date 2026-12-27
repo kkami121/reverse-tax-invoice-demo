@@ -15,6 +15,11 @@ public class ApiResult {
     private String code;
     private String message;
 
+    /** 외부에서 실제로 처리됐는지 알 수 없는 결과인지. 게이트웨이 오류(5xx)도 처리된 뒤에 날 수 있다. */
+    public boolean isUnknown() {
+        return !success && code != null && (code.equals(NO_RESPONSE) || code.startsWith("API_HTTP_5"));
+    }
+
     public static <T extends ApiResult> T fail(T result, String code, String message) {
         result.setSuccess(false);
         result.setCode(code);

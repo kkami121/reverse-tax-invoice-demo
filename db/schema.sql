@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS invoice (
     outcome_code            VARCHAR(50),
     outcome_message         TEXT,
     approval_number         VARCHAR(100),
+    -- 같은 거래를 두 번 보내지 않도록 비교하는 값
+    content_hash            CHAR(64),
     created_at              TIMESTAMPTZ  NOT NULL DEFAULT now(),
     updated_at              TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
@@ -70,4 +72,5 @@ CREATE TABLE IF NOT EXISTS invoice_line (
     note        TEXT
 );
 
+CREATE INDEX IF NOT EXISTS idx_invoice_content_hash ON invoice (content_hash);
 CREATE INDEX IF NOT EXISTS idx_invoice_line_invoice_id ON invoice_line (invoice_id);

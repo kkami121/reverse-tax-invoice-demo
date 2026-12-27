@@ -11,6 +11,9 @@ import java.util.List;
 @Setter
 public class IssueRequest {
 
+    /** 중복 안내를 확인하고 다시 보낼 때만 쓴다. {@link IssueResult#getDuplicateOf()} 값. */
+    private Long resendOf;
+
     private String requesterId;
     private String documentKind;
     private String amendReason;

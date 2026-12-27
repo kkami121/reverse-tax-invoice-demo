@@ -4,6 +4,24 @@
 
 <mapper namespace="com.example.taxinvoice.repository.InvoiceMapper">
 
+    <select id="lockContent" resultType="string">
+        SELECT CAST(pg_advisory_xact_lock(hashtextextended(#{contentHash}, 0)) AS TEXT)
+    </select>
+
+    <!-- 앱이 멈춰 REQUESTED로 남은 요청은 10분 뒤부터 사용자가 확인하고 다시 보낼 수 있다. -->
+    <select id="findLatestSameContent" resultType="com.example.taxinvoice.repository.PreviousInvoice">
+        SELECT id,
+               status,
+               approval_number AS "approvalNumber",
+               to_char(created_at, 'YYYY.MM.DD HH24:MI') AS "requestedAt",
+               status = 'REQUESTED' AND created_at > now() - INTERVAL '10 minutes' AS "inProgress"
+        FROM invoice
+        WHERE content_hash = #{contentHash}
+          AND status != 'FAILED'
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
     <insert id="insertInvoice" useGeneratedKeys="true" keyProperty="id.value" keyColumn="id">
         INSERT INTO invoice (
             requester_id, document_kind, amend_reason, original_approval_id,
@@ -15,7 +33,7 @@
             supplier_phone, supplier_email, buyer_business_no, buyer_name,
             buyer_ceo, buyer_business_type, buyer_business_item, buyer_postcode,
             buyer_address, buyer_address_detail, buyer_contact, buyer_phone,
-            buyer_email, note, sms_requested
+            buyer_email, note, sms_requested, content_hash
         ) VALUES (
             #{r.requesterId}, #{r.documentKind},
             #{r.amendReason}, #{r.originalApprovalId},
@@ -36,7 +54,8 @@
             #{r.buyer.address}, #{r.buyer.addressDetail},
             #{r.buyer.contact}, #{r.buyer.phone},
             #{r.buyer.email}, #{r.note},
-            COALESCE(#{r.smsRequested}, 'N') = 'Y'
+            COALESCE(#{r.smsRequested}, 'N') = 'Y',
+            #{contentHash}
         )
     </insert>
 

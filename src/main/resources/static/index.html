@@ -2,202 +2,53 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>전자세금계산서 역발행</title>
-    <style>
-        * { box-sizing: border-box; }
-        body { font-family: '맑은 고딕', sans-serif; max-width: 1100px; margin: 30px auto; padding: 0 16px; background: #f0f4f8; }
-
-        /* 탭 */
-        .tabs { display: flex; gap: 4px; }
-        .tab-btn {
-            padding: 10px 28px; border: 1px solid #ccc; border-bottom: none;
-            background: #dde3ea; cursor: pointer; border-radius: 6px 6px 0 0;
-            font-size: 14px; font-weight: 600; color: #555;
-        }
-        .tab-btn.active { background: #fff; color: #1a56db; border-color: #ccc; }
-        .tab-content { display: none; background: #fff; border: 1px solid #ccc; border-radius: 0 6px 6px 6px; padding: 20px; }
-        .tab-content.active { display: block; }
-
-        /* ── 세금계산서 폼 ── */
-        .invoice-wrap { border: 2px solid #222; font-size: 12px; }
-
-        /* 헤더 */
-        .inv-header { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 2px solid #222; }
-        .inv-title { display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; letter-spacing: 6px; padding: 12px 0; border-right: 1px solid #aaa; }
-        .inv-basic { padding: 8px 12px; }
-        .inv-basic table { width: 100%; border-collapse: collapse; }
-        .inv-basic td { padding: 3px 6px; font-size: 12px; }
-        .inv-basic td:first-child { color: #555; width: 90px; }
-        .inv-basic input { border: none; border-bottom: 1px solid #aaa; width: 100%; font-size: 12px; padding: 1px 2px; background: transparent; }
-        .inv-basic input:focus { outline: none; border-bottom-color: #1a56db; background: #f0f7ff; }
-
-        /* 공급자/공급받는자 2단 */
-        .inv-parties { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #222; }
-        .inv-party { padding: 0; }
-        .inv-party:first-child { border-right: 1px solid #222; }
-
-        .party-table { width: 100%; border-collapse: collapse; }
-        .party-table td { border-bottom: 1px solid #ddd; padding: 4px 6px; vertical-align: middle; }
-        .party-table tr:last-child td { border-bottom: none; }
-
-        .party-label-col { width: 22px; text-align: center; writing-mode: vertical-rl; font-weight: 700; font-size: 13px; padding: 0 4px !important; }
-        .supplier-label-col { background: #fff0f0; border-right: 1px solid #ddd; }
-        .buyer-label-col { background: #f0f4ff; border-right: 1px solid #ddd; }
-
-        .field-label { color: #555; white-space: nowrap; width: 54px; border-right: 1px solid #eee; font-size: 11px; padding-right: 4px !important; }
-        .field-input input {
-            border: none; border-bottom: 1px solid #bbb; width: 100%; font-size: 12px;
-            padding: 2px 3px; background: transparent;
-        }
-        .field-input input:focus { outline: none; background: #f0f7ff; border-bottom-color: #1a56db; }
-        .field-input.half { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-        .field-input.half span { font-size: 11px; color: #888; display: flex; align-items: center; gap: 3px; }
-        .field-input.half span input { width: 100%; }
-
-        /* 금액 테이블 */
-        .inv-amount-table { width: 100%; border-collapse: collapse; border-bottom: 1px solid #222; }
-        .inv-amount-table th { background: #f7f8fa; border-right: 1px solid #ccc; border-bottom: 1px solid #ccc; padding: 5px 8px; font-size: 12px; font-weight: 600; color: #444; text-align: center; }
-        .inv-amount-table th:last-child { border-right: none; }
-        .inv-amount-table td { border-right: 1px solid #ccc; padding: 4px 6px; }
-        .inv-amount-table td:last-child { border-right: none; }
-        .amt-input { border: none; width: 100%; font-size: 13px; padding: 3px 4px; text-align: right; }
-        .amt-input:focus { outline: none; }
-
-        /* 비고 테이블 */
-        .inv-note-table { width: 100%; border-collapse: collapse; border-bottom: 1px solid #222; }
-        .inv-note-table th { background: #f7f8fa; border-right: 1px solid #ccc; padding: 5px 8px; font-size: 12px; font-weight: 600; color: #444; text-align: center; }
-        .inv-note-table td { padding: 4px 6px; }
-        .note-input { border: none; width: 100%; font-size: 12px; padding: 3px 4px; background: transparent; }
-        .note-input:focus { outline: none; background: #f0f7ff; }
-
-        /* 결제 수단 */
-        .inv-payment-table { width: 100%; border-collapse: collapse; border-bottom: 1px solid #222; }
-        .inv-payment-table th { background: #f7f8fa; border-right: 1px solid #ccc; border-bottom: 1px solid #ccc; padding: 5px 8px; font-size: 12px; font-weight: 600; color: #444; text-align: center; }
-        .inv-payment-table th:last-child { border-right: none; }
-        .inv-payment-table td { border-right: 1px solid #ccc; padding: 4px 6px; }
-        .inv-payment-table td:last-child { border-right: none; }
-        .inv-payment-table td input { border: none; width: 100%; font-size: 12px; text-align: right; padding: 3px 4px; background: transparent; }
-        .inv-payment-table td input:focus { outline: none; background: #f0f7ff; }
-
-        /* 품목 테이블 */
-        .items-header { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: #f7f8fa; border-bottom: 1px solid #ddd; }
-        .items-header span { font-size: 12px; font-weight: 700; color: #333; }
-        .add-row-btn { padding: 3px 12px; background: #475569; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
-
-        .items-table { width: 100%; border-collapse: collapse; }
-        .items-table th { background: #334155; color: #fff; padding: 6px 4px; text-align: center; font-size: 11px; font-weight: 600; border-right: 1px solid #4b5563; white-space: nowrap; }
-        .items-table th:last-child { border-right: none; }
-        .items-table tbody tr { border-bottom: 1px solid #e2e8f0; }
-        .items-table tbody tr:hover { background: #f8fafc; }
-        .items-table td { padding: 3px 2px; border-right: 1px solid #e8ecf0; text-align: center; }
-        .items-table td:last-child { border-right: none; }
-        .items-table td input {
-            width: 100%; border: none; border-bottom: 1px solid transparent; font-size: 12px;
-            text-align: center; padding: 2px 3px; background: transparent;
-        }
-        .items-table td input:focus { outline: none; background: #f0f7ff; border-bottom-color: #1a56db; }
-        .items-table td input[readonly]:focus { outline: none; background: #f5f5f5; border-bottom-color: transparent; }
-        .items-table td input.num { text-align: right; }
-        .del-row { background: none; border: none; cursor: pointer; color: #ef4444; font-size: 14px; font-weight: 700; padding: 0 4px; }
-
-        /* 발행 버튼 */
-        .issue-btn-wrap { margin-top: 16px; }
-        .submit-btn { padding: 12px; background: #1a56db; color: #fff; border: none; border-radius: 6px; font-size: 15px; cursor: pointer; width: 100%; font-weight: 700; letter-spacing: 2px; }
-        .submit-btn:hover { background: #1648c5; }
-        /* 모달 */
-        .modal-overlay {
-            display: none; position: fixed; inset: 0;
-            background: rgba(0,0,0,0.45); z-index: 1000;
-            align-items: center; justify-content: center;
-        }
-        .modal-overlay.open { display: flex; }
-        .modal-box {
-            background: #fff; border-radius: 12px;
-            padding: 40px 36px 30px; min-width: 320px; max-width: 440px;
-            text-align: center; box-shadow: 0 8px 40px rgba(0,0,0,0.2);
-        }
-        .modal-icon { font-size: 52px; line-height: 1; margin-bottom: 14px; }
-        .modal-title { font-size: 19px; font-weight: 700; margin-bottom: 10px; }
-        .modal-msg { font-size: 14px; color: #475569; margin-bottom: 6px; word-break: break-all; }
-        .modal-sub { font-size: 12px; color: #94a3b8; margin-bottom: 24px; }
-        .modal-close-btn {
-            padding: 10px 40px; border: none; border-radius: 6px;
-            font-size: 14px; font-weight: 700; cursor: pointer; letter-spacing: 1px;
-        }
-        .modal-success .modal-icon { color: #16a34a; }
-        .modal-success .modal-title { color: #15803d; }
-        .modal-success .modal-close-btn { background: #1a56db; color: #fff; }
-        .modal-error .modal-icon { color: #ef4444; }
-        .modal-error .modal-title { color: #b91c1c; }
-        .modal-error .modal-close-btn { background: #ef4444; color: #fff; }
-
-        /* 조회/상태 탭 공통 */
-        .search-wrap { border: 2px solid #222; font-size: 12px; margin-bottom: 12px; }
-        .search-header { background: #1e3a8a; color: #fff; padding: 8px 14px; font-size: 13px; font-weight: 700; letter-spacing: 1px; }
-        .search-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-        .search-table td { padding: 6px 10px; border-bottom: 1px solid #ddd; vertical-align: middle; }
-        .search-table tr:last-child td { border-bottom: none; }
-        .search-label { color: #555; background: #f7f8fa; font-weight: 600; white-space: nowrap; border-right: 1px solid #ddd; width: 15%; font-size: 11px; }
-        .search-input input, .search-input select { border: none; border-bottom: 1px solid #bbb; width: 100%; font-size: 12px; padding: 2px 4px; background: transparent; }
-        .search-input input:focus, .search-input select:focus { outline: none; background: #f0f7ff; border-bottom-color: #1a56db; }
-        .search-btn { margin-top: 12px; padding: 12px; background: #1a56db; color: #fff; border: none; border-radius: 6px; font-size: 15px; cursor: pointer; width: 100%; font-weight: 700; letter-spacing: 2px; }
-        .search-btn:hover { background: #1648c5; }
-        .result-meta { margin-top: 14px; font-size: 13px; color: #475569; display: none; }
-        .result-meta span { font-weight: 700; color: #0f172a; }
-        .result-table-wrap { margin-top: 8px; overflow-x: auto; display: none; }
-
-        table.result-tbl { border-collapse: collapse; width: 100%; font-size: 12px; }
-        table.result-tbl th { background: #1e3a8a; color: #fff; padding: 7px 8px; text-align: left; white-space: nowrap; }
-        table.result-tbl td { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
-        table.result-tbl tr:hover td { background: #f0f9ff; }
-        table.result-tbl tr:nth-child(even) td { background: #f8fafc; }
-        table.result-tbl tr:nth-child(even):hover td { background: #f0f9ff; }
-
-        /* 페이징 */
-        .pager { display: flex; gap: 4px; justify-content: center; align-items: center; margin-top: 12px; flex-wrap: wrap; }
-        .pager button { padding: 5px 10px; border: 1px solid #cbd5e1; background: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; min-width: 32px; }
-        .pager button.active { background: #1a56db; color: #fff; border-color: #1a56db; font-weight: 700; }
-        .pager button:hover:not(.active):not(:disabled) { background: #f0f7ff; border-color: #93c5fd; }
-        .pager button:disabled { color: #bbb; cursor: default; background: #f8fafc; }
-
-        /* 데모 표시 */
-        .demo-badge { position: fixed; top: 6px; right: 10px; padding: 2px 8px; border-radius: 4px; background: #f59e0b; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 1px; pointer-events: none; }
-    </style>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath fill='%23c03742' d='M3 3h15v5H3z'/%3E%3Cpath fill='%232348b8' d='M3 11.5h22v5H3zM10 20h15v5H10z'/%3E%3C/svg%3E">
+    <link rel="preload" href="fonts/WantedSansVariable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<svg hidden>
+    <symbol id="i-write" viewBox="0 0 20 20"><path d="M11.5 3H5a1.5 1.5 0 0 0-1.5 1.5v11A1.5 1.5 0 0 0 5 17h10a1.5 1.5 0 0 0 1.5-1.5V9M8 12l.6-2.6 6.7-6.7 2 2-6.7 6.7L8 12Z"/></symbol>
+    <symbol id="i-state" viewBox="0 0 20 20"><path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM10 6v4l2.8 1.8"/></symbol>
+    <symbol id="i-list" viewBox="0 0 20 20"><path d="M4 3h12v14l-2-1.3-2 1.3-2-1.3L8 17l-2-1.3L4 17V3ZM7 7h6M7 10.5h6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></symbol>
+    <symbol id="i-x" viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 20 20"><path d="m12 5-5 5 5 5"/></symbol>
+    <symbol id="i-next" viewBox="0 0 20 20"><path d="m8 5 5 5-5 5"/></symbol>
+</svg>
 
-    <div class="demo-badge">DEMO</div>
+<div class="app">
+    <header class="side">
+        <div class="brand">
+            <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true"><path class="m-red" d="M3 3h15v5H3z"/><path class="m-blue" d="M3 11.500h22v5H3zM10 20h15v5H10z"/></svg>
+            <span>역발행</span>
+            <span class="demo-tag">DEMO</span>
+        </div>
+        <nav class="nav" aria-label="주 메뉴">
+            <button type="button" data-tab="issue"><svg><use href="#i-write"/></svg>역발행 작성</button>
+            <button type="button" data-tab="state"><svg><use href="#i-state"/></svg>역발행 상태</button>
+            <button type="button" data-tab="list"><svg><use href="#i-list"/></svg>세금계산서 조회</button>
+        </nav>
+        <div class="who" id="who" hidden><strong id="whoName"></strong><span id="whoMail"></span></div>
+    </header>
 
-    <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('issue')">세금계산서 역발행</button>
-        <button class="tab-btn" onclick="switchTab('state')">역발행 상태 조회</button>
-        <button class="tab-btn" onclick="switchTab('list')">세금계산서 조회</button>
-    </div>
+    <main>
+        <!-- 역발행 작성 -->
+        <section id="tab-issue" class="tab" aria-labelledby="h-issue">
+            <div class="page-head">
+                <h1 id="h-issue">역발행 작성</h1>
+                <p>거래 내용을 작성해 보내면 공급자가 확인하고 승인합니다.</p>
+            </div>
 
-    <!-- ===== 발행 탭 ===== -->
-    <div id="tab-issue" class="tab-content active">
-        <div class="invoice-wrap">
-
-            <!-- 헤더: 제목 + 기본정보 -->
-            <div class="inv-header">
-                <div class="inv-title">전자세금계산서 역발행</div>
-                <div class="inv-basic">
-                    <table>
-                        <tr>
-                            <td>ERP 사용자 ID</td>
-                            <td><input id="requesterId" value="" style="width:160px"></td>
-                            <td>SMS 발송</td>
-                            <td>
-                                <select id="smsRequested" style="width:90px;font-size:12px;padding:1px 2px;border:none;border-bottom:1px solid #aaa;background:transparent;">
-                                    <option value="N">미전송</option>
-                                    <option value="Y">전송</option>
-                                </select>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>문서 유형</td>
-                            <td>
-                                <select id="documentKind" style="width:160px;font-size:12px;padding:1px 2px;border:none;border-bottom:1px solid #aaa;background:transparent;">
+            <form class="compose" id="issueForm" novalidate autocomplete="off">
+                <div class="sheet">
+                    <section class="block">
+                        <h2>문서</h2>
+                        <div class="grid">
+                            <label class="field c3"><span>문서 유형</span>
+                                <select id="documentKind">
                                     <option value="TAX_INVOICE">세금계산서</option>
                                     <option value="INVOICE">계산서</option>
                                     <option value="PURCHASE_TAX_INVOICE">매입세금계산서</option>
@@ -205,37 +56,24 @@
                                     <option value="AMENDED_TAX_INVOICE">수정 세금계산서</option>
                                     <option value="AMENDED_INVOICE">수정 계산서</option>
                                 </select>
-                            </td>
-                            <td>과세 유형</td>
-                            <td>
-                                <select id="taxation" style="width:90px;font-size:12px;padding:1px 2px;border:none;border-bottom:1px solid #aaa;background:transparent;">
-                                    <option value="TAXABLE">과세</option>
-                                    <option value="ZERO_RATED">영세</option>
-                                    <option value="EXEMPT">면세</option>
-                                </select>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>거래 구분</td>
-                            <td>
-                                <select id="settlement" style="width:160px;font-size:12px;padding:1px 2px;border:none;border-bottom:1px solid #aaa;background:transparent;">
-                                    <option value="RECEIPT">영수</option>
-                                    <option value="CLAIM">청구</option>
-                                </select>
-                            </td>
-                            <td>전송 구분</td>
-                            <td>
-                                <select id="deliveryTarget" style="width:90px;font-size:12px;padding:1px 2px;border:none;border-bottom:1px solid #aaa;background:transparent;">
-                                    <option value="PARTNER">거래처 전송</option>
-                                    <option value="TAX_OFFICE">국세청 전송</option>
-                                </select>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>수정 사유</td>
-                            <td>
-                                <select id="amendReason" style="width:160px;font-size:12px;padding:1px 2px;border:none;border-bottom:1px solid #aaa;background:transparent;">
-                                    <option value="">-</option>
+                            </label>
+                            <label class="field c3"><span>작성일자</span><input id="writtenOn" readonly tabindex="-1"></label>
+                            <fieldset class="field c3"><legend>과세 유형</legend>
+                                <div class="seg">
+                                    <label><input type="radio" name="taxation" value="TAXABLE" checked><span>과세</span></label>
+                                    <label><input type="radio" name="taxation" value="ZERO_RATED"><span>영세</span></label>
+                                    <label><input type="radio" name="taxation" value="EXEMPT"><span>면세</span></label>
+                                </div>
+                            </fieldset>
+                            <fieldset class="field c3"><legend>거래 구분</legend>
+                                <div class="seg">
+                                    <label><input type="radio" name="settlement" value="RECEIPT" checked><span>영수</span></label>
+                                    <label><input type="radio" name="settlement" value="CLAIM"><span>청구</span></label>
+                                </div>
+                            </fieldset>
+                            <label class="field c6" data-amend hidden><span>수정 사유</span>
+                                <select id="amendReason">
+                                    <option value="">선택하세요</option>
                                     <option value="CORRECTION">기재사항 착오/정정</option>
                                     <option value="AMOUNT_CHANGE">공급가액 변동</option>
                                     <option value="RETURNED">환입</option>
@@ -243,741 +81,152 @@
                                     <option value="LOCAL_LC">내국신용장 사후 개설</option>
                                     <option value="DUPLICATED">착오에 의한 이중 발급</option>
                                 </select>
-                            </td>
-                            <td>원본승인ID</td>
-                            <td><input id="originalApprovalId" value="" style="width:90px"></td>
-                        </tr>
-                    </table>
+                            </label>
+                            <label class="field c6" data-amend hidden><span>원본 승인 ID</span><input id="originalApprovalId"></label>
+                        </div>
+                    </section>
+
+                    <section class="block party supplier">
+                        <h2>공급자 <small>물건을 판 거래처</small></h2>
+                        <div class="grid" data-party="supplier"></div>
+                    </section>
+
+                    <section class="block party buyer">
+                        <h2>공급받는자 <small>우리 회사</small>
+                            <button type="button" class="link" id="buyerToggle" aria-expanded="false" aria-controls="buyerFields">정보 수정</button>
+                        </h2>
+                        <div class="party-brief" id="buyerBrief"></div>
+                        <div class="grid" id="buyerFields" data-party="buyer" hidden></div>
+                    </section>
+
+                    <section class="block">
+                        <h2>품목</h2>
+                        <div class="scroll">
+                            <table class="lines">
+                                <thead><tr>
+                                    <th class="w-date">거래일</th><th class="w-name">품목명</th><th class="w-spec">규격</th>
+                                    <th class="w-qty num">수량</th><th class="w-price num">단가</th>
+                                    <th class="w-sum num">공급가액</th><th class="w-tax num">세액</th><th class="w-note">비고</th><th class="w-del"></th>
+                                </tr></thead>
+                                <tbody id="lineRows"></tbody>
+                            </table>
+                        </div>
+                        <p class="err" id="linesError" role="alert"></p>
+                        <button type="button" class="btn quiet" id="addLine"><svg><use href="#i-plus"/></svg>품목 추가</button>
+                    </section>
+
+                    <section class="block">
+                        <h2>결제와 전달</h2>
+                        <div class="grid">
+                            <label class="field c3"><span>현금</span><input id="paidCash" class="num" data-money inputmode="numeric" placeholder="0"></label>
+                            <label class="field c3"><span>수표</span><input id="paidCheck" class="num" data-money inputmode="numeric" placeholder="0"></label>
+                            <label class="field c3"><span>어음</span><input id="paidNote" class="num" data-money inputmode="numeric" placeholder="0"></label>
+                            <label class="field c3"><span>외상미수금</span><input id="paidCredit" class="num" data-money inputmode="numeric" placeholder="0"></label>
+                            <label class="field c12"><span>비고</span><input id="note"></label>
+                            <label class="field c4"><span>전송 구분</span>
+                                <select id="deliveryTarget"><option value="PARTNER">거래처 전송</option><option value="TAX_OFFICE">국세청 전송</option></select>
+                            </label>
+                            <label class="field c4"><span>문자 알림</span>
+                                <select id="smsRequested"><option value="N">보내지 않음</option><option value="Y">보내기</option></select>
+                            </label>
+                            <label class="field c4"><span>ERP 사용자 ID</span><input id="requesterId"></label>
+                        </div>
+                    </section>
                 </div>
+
+                <aside class="summary" aria-label="요청 요약">
+                    <dl class="totals">
+                        <div><dt>공급가액</dt><dd id="supplyTotal">0</dd></div>
+                        <div><dt>세액</dt><dd id="taxTotal">0</dd></div>
+                        <div class="grand"><dt>합계</dt><dd><span id="grandTotal">0</span>원</dd></div>
+                    </dl>
+                    <button type="submit" class="btn primary wide">내용 확인하기</button>
+                    <p class="err" id="formError" role="alert"></p>
+                    <ol class="steps">
+                        <li class="now"><strong>우리 회사가 작성</strong><span>지금 이 화면에서 하는 일</span></li>
+                        <li><strong>공급자가 승인</strong><span>반려하면 사유를 확인해 다시 작성</span></li>
+                        <li><strong>국세청 전송</strong><span>전송 결과는 역발행 상태에서 확인</span></li>
+                    </ol>
+                </aside>
+            </form>
+        </section>
+
+        <!-- 역발행 상태 -->
+        <section id="tab-state" class="tab" aria-labelledby="h-state" hidden>
+            <div class="page-head">
+                <h1 id="h-state">역발행 상태</h1>
+                <p>보낸 요청이 어디까지 처리됐는지 확인합니다.</p>
             </div>
+            <form class="filters" id="stateForm">
+                <label class="field"><span>날짜 기준</span>
+                    <select id="s-dateBasis"><option value="WRITTEN">작성일</option><option value="ISSUED">발행일</option><option value="SENT">전송일</option></select>
+                </label>
+                <label class="field"><span>시작일</span><input id="s-from" type="date" required></label>
+                <label class="field"><span>종료일</span><input id="s-to" type="date" required></label>
+                <label class="field"><span>ERP 사용자 ID</span><input id="s-requesterId" placeholder="전체"></label>
+                <button class="btn primary">조회</button>
+                <p class="err" id="stateError" role="alert"></p>
+            </form>
+            <div id="stateResult" class="result" aria-live="polite"></div>
+        </section>
 
-            <!-- 공급자 / 공급받는자 -->
-            <div class="inv-parties">
-
-                <!-- 공급자 (좌) -->
-                <div class="inv-party">
-                    <table class="party-table">
-                        <tr>
-                            <td class="party-label-col supplier-label-col" rowspan="6">공 급 자</td>
-                            <td class="field-label">사업자등록번호</td>
-                            <td class="field-input"><input id="supplierBusinessNo" value="" placeholder="사업자등록번호" maxlength="10" oninput="numOnly(this)"></td>
-                        </tr>
-                        <tr>
-                            <td class="field-label">상호/대표자</td>
-                            <td class="field-input half">
-                                <span><input id="supplierName" value="" placeholder="상호"></span>
-                                <span><input id="supplierCeo" value="" placeholder="대표자"></span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="field-label">업태/업종</td>
-                            <td class="field-input half">
-                                <span><input id="supplierBusinessType" value="" placeholder="업태"></span>
-                                <span><input id="supplierBusinessItem" value="" placeholder="업종"></span>
-                            </td>
-                        </tr>
-                         <tr>
-                            <td class="field-label">우편번호</td>
-                            <td class="field-input"><input id="supplierPostcode" value="" placeholder="우편번호" maxlength="5" oninput="numOnly(this)"></td>
-                        </tr>
-                        <tr>
-                            <td class="field-label">주소/상세주소</td>
-                             <td class="field-input half">
-                                <span><input id="supplierAddress" value="" placeholder="공급자주소"></span>
-                                <span><input id="supplierAddressDetail" value="" placeholder="공급자상세주소"></span>
-                            </td>    
-                        </tr>
-                        <tr>
-                            <td class="field-label">담당자</td>
-                            <td class="field-input half">
-                                <span><input id="supplierContact" value="" placeholder="성명"></span>
-                                <span><input id="supplierEmail" value="" placeholder="이메일"></span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="party-label-col supplier-label-col"></td>
-                            <td class="field-label">연락처</td>
-                            <td class="field-input half">
-                                <span><input id="supplierPhone1" value="" style="width:36px" maxlength="3" oninput="numOnly(this)">-<input id="supplierPhone2" value="" style="width:44px" maxlength="4" oninput="numOnly(this)">-<input id="supplierPhone3" value="" style="width:44px" maxlength="4" oninput="numOnly(this)"></span>
-                            </td>
-                        </tr>
-                    </table>
-                </div>
-
-                <!-- 공급받는자 (우) -->
-                <div class="inv-party">
-                    <table class="party-table">
-                        <tr>
-                            <td class="party-label-col buyer-label-col" rowspan="6">공 급 받 는 자</td>
-                            <td class="field-label">사업자등록번호</td>
-                            <td class="field-input"><input id="buyerBusinessNo" value="0000000000" maxlength="10" oninput="numOnly(this)"></td>
-                        </tr>
-                        <tr>
-                            <td class="field-label">상호/대표자</td>
-                            <td class="field-input half">
-                                <span><input id="buyerName" value="샘플상사" placeholder="상호"></span>
-                                <span><input id="buyerCeo" value="홍길동" placeholder="성명"></span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="field-label">업태/업종</td>
-                            <td class="field-input half">
-                                <span><input id="buyerBusinessType" value="" placeholder="업태"></span>
-                                <span><input id="buyerBusinessItem" value="" placeholder="업종"></span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="field-label">우편번호</td>
-                            <td class="field-input"><input id="buyerPostcode" value="00000" maxlength="5" oninput="numOnly(this)"></td>
-                        </tr>
-                        <tr>
-                            <td class="field-label">주소/상세주소</td>
-                             <td class="field-input half">
-                                <span><input id="buyerAddress" value="샘플시 예시구 데모로 1"></span>
-                                <span><input id="buyerAddressDetail" value=""></span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="field-label">담당자</td>
-                            <td class="field-input half">
-                                <span><input id="buyerContact" value="" placeholder="성명"></span>
-                                <span><input id="buyerEmail" value="" placeholder="이메일"></span>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="party-label-col buyer-label-col"></td>
-                            <td class="field-label">연락처</td>
-                            <td class="field-input half">
-                                <span><input id="buyerPhone1" value="010" style="width:36px" maxlength="3" oninput="numOnly(this)">-<input id="buyerPhone2" value="0000" style="width:44px" maxlength="4" oninput="numOnly(this)">-<input id="buyerPhone3" value="0000" style="width:44px" maxlength="4" oninput="numOnly(this)"></span>
-                            </td>
-                        </tr>
-                    </table>
-                </div>
+        <!-- 세금계산서 조회 -->
+        <section id="tab-list" class="tab" aria-labelledby="h-list" hidden>
+            <div class="page-head">
+                <h1 id="h-list">세금계산서 조회</h1>
+                <p>역발행은 우리 회사가 산 거래라서 매입에 나옵니다.</p>
             </div>
+            <form class="filters" id="listForm">
+                <fieldset class="field"><legend>매출/매입</legend>
+                    <div class="seg">
+                        <label><input type="radio" name="l-direction" value="PURCHASE" checked><span>매입</span></label>
+                        <label><input type="radio" name="l-direction" value="SALES"><span>매출</span></label>
+                    </div>
+                </fieldset>
+                <label class="field"><span>계산서 구분</span>
+                    <select id="l-invoiceKind"><option value="TAX">전자세금계산서</option><option value="NON_TAX">전자계산서</option></select>
+                </label>
+                <label class="field"><span>발행 유형</span>
+                    <select id="l-issueMode"><option value="ALL">전체</option><option value="FORWARD">정발행</option><option value="REVERSE">역발행</option></select>
+                </label>
+                <label class="field"><span>품목 포함</span>
+                    <select id="l-includeLines"><option value="Y">포함</option><option value="N">미포함</option></select>
+                </label>
+                <button class="btn primary">조회</button>
+            </form>
+            <div id="listResult" class="result" aria-live="polite"></div>
+        </section>
+    </main>
+</div>
 
-            <!-- 금액 + 비고 -->
-            <table class="inv-amount-table">
-                <colgroup>
-                    <col style="width:130px">
-                    <col>
-                    <col>
-                    <col>
-                </colgroup>
-                <thead>
-                    <tr>
-                        <th>작성일자</th>
-                        <th>공급가액</th>
-                        <th>세액</th>
-                        <th>합계금액</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><input id="writtenOn" readonly class="amt-input" style="background:#f5f5f5;cursor:default;text-align:center;"></td>
-                        <td><input id="supplyTotal" readonly class="amt-input num" style="background:#f5f5f5;cursor:default;" value="0"></td>
-                        <td><input id="taxTotal"    readonly class="amt-input num" style="background:#f5f5f5;cursor:default;" value="0"></td>
-                        <td><input id="grandTotal"  readonly class="amt-input num" style="background:#f5f5f5;cursor:default;color:#1a56db;font-weight:700;" value="0"></td>
-                    </tr>
-                </tbody>
-            </table>
-            <table class="inv-note-table">
-                <tr>
-                    <th style="width:60px">비고</th>
-                    <td><input id="note" class="note-input" value=""></td>
-                </tr>
-            </table>
-
-            <!-- 결제 수단 -->
-            <table class="inv-payment-table">
-                <thead>
-                    <tr>
-                        <th>현금</th>
-                        <th>수표</th>
-                        <th>어음</th>
-                        <th>외상미수금</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><input id="paidCash" value="" placeholder="0" oninput="numComma(this)"></td>
-                        <td><input id="paidCheck" value="" placeholder="0" oninput="numComma(this)"></td>
-                        <td><input id="paidNote" value="" placeholder="0" oninput="numComma(this)"></td>
-                        <td><input id="paidCredit" value="" placeholder="0" oninput="numComma(this)"></td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <!-- 품목 -->
-            <div class="inv-items">
-                <div class="items-header">
-                    <span>품목 목록</span>
-                    <button class="add-row-btn" onclick="addItem()">+ 행 추가</button>
-                </div>
-                <table class="items-table">
-                    <thead>
-                        <tr>
-                            <th style="width:20px">순번</th>
-                            <th style="width:30px">연도</th>
-                            <th style="width:20px">월</th>
-                            <th style="width:20px">일</th>
-                            <th style="width:200px">품목명</th>
-                            <th style="width:40px">규격</th>
-                            <th style="width:45px">수량</th>
-                            <th style="width:70px">단가</th>
-                            <th style="width:76px">공급가액</th>
-                            <th style="width:64px">세액</th>
-                            <th style="width:100px">비고</th>
-                            <th style="width:25px"></th>
-                        </tr>
-                    </thead>
-                    <tbody id="lineRows"></tbody>
-                </table>
-            </div>
-
-        </div><!-- /invoice-wrap -->
-
-        <div class="issue-btn-wrap">
-            <button id="issueBtn" class="submit-btn" onclick="issue()">세금계산서 역발행</button>
-        </div>
+<!-- 보내기 전 확인 -->
+<dialog id="confirmDialog" class="dlg wide-dlg" aria-labelledby="confirmTitle">
+    <div class="dlg-head">
+        <h2 id="confirmTitle">이 내용으로 보낼까요?</h2>
+        <p id="confirmLead"></p>
     </div>
-
-    <!-- ===== 조회 탭 ===== -->
-    <div id="tab-list" class="tab-content">
-        <div class="search-wrap">
-            <div class="search-header">세금계산서 조회 조건</div>
-            <table class="search-table">
-                <tr>
-                    <td class="search-label">계산서 구분</td>
-                    <td class="search-input">
-                        <select id="l-invoiceKind">
-                            <option value="TAX">T - 전자세금계산서</option>
-                            <option value="NON_TAX">C - 전자계산서</option>
-                        </select>
-                    </td>
-                    <td class="search-label">매출/매입 구분</td>
-                    <td class="search-input">
-                        <select id="l-direction">
-                            <option value="SALES">S - 매출</option>
-                            <option value="PURCHASE">B - 매입</option>
-                        </select>
-                    </td>
-                </tr>
-                <tr>
-                    <td class="search-label">발행유형</td>
-                    <td class="search-input">
-                        <select id="l-issueMode">
-                            <option value="ALL">0 - 전체</option>
-                            <option value="FORWARD">1 - 정발행</option>
-                            <option value="REVERSE">2 - 역발행</option>
-                        </select>
-                    </td>
-                    <td class="search-label">품목 포함</td>
-                    <td class="search-input">
-                        <select id="l-includeLines">
-                            <option value="Y">Y - 포함</option>
-                            <option value="N">N - 미포함</option>
-                        </select>
-                    </td>
-                </tr>
-            </table>
-        </div>
-        <button class="search-btn" onclick="listSearch()">조회</button>
-        <div id="listMeta" class="result-meta"></div>
-        <div id="listTableWrap" class="result-table-wrap">
-            <table class="result-tbl">
-                <thead>
-                    <tr>
-                        <th>#</th><th>작성일</th><th>발행일</th><th>승인번호</th>
-                        <th>공급자</th><th>공급받는자</th>
-                        <th>공급가액</th><th>세액</th><th>합계</th>
-                        <th>구분</th><th>유형</th>
-                    </tr>
-                </thead>
-                <tbody id="listBody"></tbody>
-            </table>
-        </div>
-        <div id="listPager" class="pager"></div>
-        <div id="listRawResult" class="result-box"></div>
+    <p class="warn" id="resendWarning" hidden>방금 응답을 받지 못한 요청과 내용이 같습니다. 이미 처리됐을 수 있으니 역발행 상태를 먼저 확인하세요.</p>
+    <div class="paper-wrap"><div class="paper" id="paper"></div></div>
+    <div class="dlg-foot">
+        <button type="button" class="btn" id="confirmBack">돌아가서 수정</button>
+        <button type="button" class="btn primary" id="confirmSend">역발행 요청 보내기</button>
     </div>
+</dialog>
 
-    <!-- ===== 역발행 상태 조회 탭 ===== -->
-    <div id="tab-state" class="tab-content">
-        <div class="search-wrap">
-            <div class="search-header">역발행 상태 조회 조건</div>
-            <table class="search-table">
-                <tr>
-                    <td class="search-label">ERP 사용자 ID</td>
-                    <td class="search-input"><input id="s-requesterId" value=""></td>
-                    <td class="search-label">날짜 유형</td>
-                    <td class="search-input">
-                        <select id="s-dateBasis">
-                            <option value="WRITTEN">01 - 작성일</option>
-                            <option value="ISSUED">02 - 발행일</option>
-                            <option value="SENT">03 - 전송일</option>
-                        </select>
-                    </td>
-                </tr>
-                <tr>
-                    <td class="search-label">시작일</td>
-                    <td class="search-input"><input id="s-from" type="date"></td>
-                    <td class="search-label">종료일</td>
-                    <td class="search-input"><input id="s-to" type="date"></td>
-                </tr>
-            </table>
-        </div>
-        <button class="search-btn" onclick="stateSearch()">상태 조회</button>
-        <div id="stateMeta" class="result-meta"></div>
-        <div id="stateTableWrap" class="result-table-wrap">
-            <table class="result-tbl">
-                <thead>
-                    <tr>
-                        <th>#</th><th>ERP 사용자 ID</th><th>발행일</th>
-                        <th>상태</th><th>상태명</th><th>상태일시</th>
-                        <th>결과코드</th><th>결과메시지</th><th>삭제여부</th><th>발행 ID</th>
-                    </tr>
-                </thead>
-                <tbody id="stateBody"></tbody>
-            </table>
-        </div>
-        <div id="stateRawResult" class="result-box"></div>
+<!-- 결과 -->
+<dialog id="resultDialog" class="dlg" aria-labelledby="resultTitle">
+    <div class="dlg-head">
+        <h2 id="resultTitle"></h2>
+        <p id="resultMsg"></p>
     </div>
-
-    <!-- 결과 모달 -->
-    <div id="resultModal" class="modal-overlay" onclick="closeModal(event)">
-        <div class="modal-box" id="modalBox">
-            <div class="modal-icon" id="modalIcon"></div>
-            <div class="modal-title" id="modalTitle"></div>
-            <div class="modal-msg" id="modalMsg"></div>
-            <div class="modal-sub" id="modalSub"></div>
-            <button class="modal-close-btn" onclick="closeModal()">확인</button>
-        </div>
+    <p class="code" id="resultSub"></p>
+    <div class="dlg-foot">
+        <button type="button" class="btn" id="resultClose">닫기</button>
+        <button type="button" class="btn" id="resultResend" hidden>확인했고 다시 보내기</button>
+        <button type="button" class="btn primary" id="resultState">역발행 상태 보기</button>
     </div>
+</dialog>
 
-    <script>
-        // ── 탭 전환
-        function switchTab(name) {
-            document.querySelectorAll('.tab-btn').forEach((b, i) => {
-                b.classList.toggle('active', ['issue','state','list'][i] === name);
-            });
-            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-            document.getElementById('tab-' + name).classList.add('active');
-        }
-
-        // ── 발행 탭: 품목 행
-        let itemCount = 0;
-
-        // 오늘 날짜 → YYYYMMDD
-        function todayStr() {
-            const d = new Date();
-            return d.getFullYear().toString()
-                + '-' + String(d.getMonth() + 1).padStart(2, '0')
-                + '-' + String(d.getDate()).padStart(2, '0');
-        }
-
-        // 품목 합계 재계산
-        function recalc() {
-            let totalSupply = 0, totalTax = 0;
-            document.querySelectorAll('#lineRows tr').forEach(tr => {
-                const qty  = parseInt(tr.querySelector('.i-quantity').value.replace(/,/g, '') || '0');
-                const unit = parseInt(tr.querySelector('.i-unitPrice').value.replace(/,/g, '') || '0');
-                const rowSupply = qty * unit;
-                tr.querySelector('.i-supply').value = rowSupply === 0 ? '' : rowSupply.toLocaleString();
-                totalSupply += rowSupply;
-                totalTax    += parseInt(tr.querySelector('.i-tax').value.replace(/,/g, '') || '0');
-            });
-            document.getElementById('supplyTotal').value = totalSupply.toLocaleString();
-            document.getElementById('taxTotal').value    = totalTax.toLocaleString();
-            document.getElementById('grandTotal').value  = (totalSupply + totalTax).toLocaleString();
-        }
-
-        function addItem() {
-            itemCount++;
-            const now = new Date();
-            const today = {
-                y: now.getFullYear().toString(),
-                m: String(now.getMonth() + 1).padStart(2, '0'),
-                d: String(now.getDate()).padStart(2, '0')
-            };
-            const tbody = document.getElementById('lineRows');
-            const tr = document.createElement('tr');
-            tr.id = 'item-' + itemCount;
-            tr.innerHTML = `
-                <td><input class="i-lineNo" value="${itemCount}" readonly style="background:#f5f5f5;cursor:default;text-align:center;"></td>
-                <td><input class="i-year" value="${today.y}" maxlength="4"></td>
-                <td><input class="i-month" value="${today.m}" maxlength="2"></td>
-                <td><input class="i-day" value="${today.d}" maxlength="2"></td>
-                <td><input class="i-product" value=""></td>
-                <td><input class="i-spec" value=""></td>
-                <td><input class="i-quantity num" value=""></td>
-                <td><input class="i-unitPrice num" value=""></td>
-                <td><input class="i-supply num" readonly style="background:#f5f5f5;cursor:default;" value=""></td>
-                <td><input class="i-tax num" value=""></td>
-                <td><input class="i-note" value=""></td>
-                <td><button class="del-row" onclick="removeItem(${itemCount})">✕</button></td>
-            `;
-            tbody.appendChild(tr);
-            tr.querySelectorAll('.i-year, .i-month, .i-day').forEach(input => {
-                input.addEventListener('input', e => numOnly(e.target));
-            });
-            tr.querySelectorAll('.i-quantity, .i-unitPrice, .i-tax').forEach(input => {
-                input.addEventListener('input', e => { numComma(e.target); recalc(); });
-            });
-            recalc();
-        }
-
-        function removeItem(id) {
-            const row = document.getElementById('item-' + id);
-            if (row) row.remove();
-            recalc();
-        }
-
-        function val(id) { return document.getElementById(id).value; }
-        function numOnly(el) { el.value = el.value.replace(/\D/g, ''); }
-        function numComma(el) {
-            const raw = el.value.replace(/\D/g, '');
-            el.value = raw === '' ? '' : raw.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-        }
-        function isValidEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()); }
-
-        async function issue() {
-            // 필수값 검증
-            const required = [
-                { id: 'supplierBusinessNo', label: '공급자 사업자번호' },
-                { id: 'supplierName',       label: '공급자 상호' },
-                { id: 'supplierCeo',  label: '공급자 대표자명' },
-                { id: 'supplierAddress',   label: '공급자 기본주소' },
-                { id: 'supplierAddressDetail',   label: '공급자 상세주소' },
-                { id: 'supplierContact',       label: '공급자 담당자명' },
-                { id: 'supplierPhone1',   label: '공급자 담당자 연락처' },
-                { id: 'supplierPhone2',   label: '공급자 담당자 연락처' },
-                { id: 'supplierPhone3',   label: '공급자 담당자 연락처' },
-                { id: 'supplierEmail',    label: '공급자 담당자 이메일' },
-                { id: 'buyerBusinessNo', label: '공급받는자 사업자번호' },
-                { id: 'buyerName',       label: '공급받는자 상호' },
-                { id: 'buyerCeo',  label: '공급받는자 대표자명' },
-                { id: 'buyerPostcode',    label: '공급받는자 우편번호' },
-                { id: 'buyerAddress',   label: '공급받는자 주소' },
-                { id: 'buyerContact',      label: '공급받는자 담당자명' },
-                { id: 'buyerEmail',   label: '공급받는자 담당자 이메일' },
-            ];
-            for (const f of required) {
-                if (!val(f.id).trim()) {
-                    alert(f.label + '는(은) 필수 입력 항목입니다.');
-                    document.getElementById(f.id).focus();
-                    return;
-                }
-            }
-
-            // 이메일 형식 검증
-            const emails = [
-                { id: 'supplierEmail',  label: '공급자 담당자 이메일' },
-                { id: 'buyerEmail', label: '공급받는자 담당자 이메일' },
-            ];
-            for (const f of emails) {
-                if (!isValidEmail(val(f.id))) {
-                    alert(f.label + ' 형식이 올바르지 않습니다.');
-                    document.getElementById(f.id).focus();
-                    return;
-                }
-            }
-
-            if (val('smsRequested') === 'Y') {
-                const smsRequired = [
-                    { id: 'buyerPhone1', label: '공급받는자 담당자 전화번호' },
-                    { id: 'buyerPhone2', label: '공급받는자 담당자 전화번호' },
-                    { id: 'buyerPhone3', label: '공급받는자 담당자 전화번호' },
-                ];
-                for (const f of smsRequired) {
-                    if (!val(f.id).trim()) {
-                        alert(f.label + '는(은) SMS 발송 시 필수 입력 항목입니다.');
-                        document.getElementById(f.id).focus();
-                        return;
-                    }
-                }
-            }
-
-            // 품목 행 필수값 검증
-            const itemRows = document.querySelectorAll('#lineRows tr');
-            if (itemRows.length === 0) {
-                alert('품목을 1건 이상 입력해주세요.');
-                return;
-            }
-            const itemFields = [
-                { cls: 'i-year',      label: '연도' },
-                { cls: 'i-month',     label: '월' },
-                { cls: 'i-day',       label: '일' },
-                { cls: 'i-supply', label: '공급가액' },
-                { cls: 'i-tax',    label: '세액' },
-            ];
-            for (let i = 0; i < itemRows.length; i++) {
-                const tr = itemRows[i];
-                const rowNo = tr.querySelector('.i-lineNo').value;
-                for (const f of itemFields) {
-                    const input = tr.querySelector('.' + f.cls);
-                    if (!input.value.trim() || input.value.trim() === '0') {
-                        alert(`품목 ${rowNo}번 행: ${f.label}는(은) 필수 입력 항목입니다.`);
-                        input.focus();
-                        return;
-                    }
-                }
-            }
-
-            const lines = [];
-            document.querySelectorAll('#lineRows tr').forEach(tr => {
-                lines.push({
-                    lineNo:    tr.querySelector('.i-lineNo').value,
-                    year:      tr.querySelector('.i-year').value,
-                    month:     tr.querySelector('.i-month').value,
-                    day:       tr.querySelector('.i-day').value,
-                    product:   tr.querySelector('.i-product').value,
-                    spec:      tr.querySelector('.i-spec').value,
-                    quantity:  tr.querySelector('.i-quantity').value.replace(/,/g, ''),
-                    unitPrice: tr.querySelector('.i-unitPrice').value.replace(/,/g, ''),
-                    supply:    tr.querySelector('.i-supply').value.replace(/,/g, ''),
-                    tax:       tr.querySelector('.i-tax').value.replace(/,/g, ''),
-                    note:      tr.querySelector('.i-note').value,
-                });
-            });
-
-            const noComma = id => val(id).replace(/,/g, '');
-            const party = side => ({
-                businessNo:    val(side + 'BusinessNo'),
-                name:          val(side + 'Name'),
-                ceo:           val(side + 'Ceo'),
-                businessType:  val(side + 'BusinessType'),
-                businessItem:  val(side + 'BusinessItem'),
-                postcode:      val(side + 'Postcode'),
-                address:       val(side + 'Address'),
-                addressDetail: val(side + 'AddressDetail'),
-                contact:       val(side + 'Contact'),
-                phone1:        val(side + 'Phone1'),
-                phone2:        val(side + 'Phone2'),
-                phone3:        val(side + 'Phone3'),
-                email:         val(side + 'Email'),
-            });
-            const body = {
-                requesterId:        val('requesterId'),
-                documentKind:       val('documentKind'),
-                amendReason:        val('amendReason'),
-                originalApprovalId: val('originalApprovalId'),
-                deliveryTarget:     val('deliveryTarget'),
-                taxation:           val('taxation'),
-                settlement:         val('settlement'),
-                writtenOn:          val('writtenOn').replace(/-/g, ''),
-                paidCash:           noComma('paidCash'),
-                paidCheck:          noComma('paidCheck'),
-                paidNote:           noComma('paidNote'),
-                paidCredit:         noComma('paidCredit'),
-                taxTotal:           noComma('taxTotal'),
-                supplyTotal:        noComma('supplyTotal'),
-                grandTotal:         noComma('grandTotal'),
-                supplier:           party('supplier'),
-                buyer:              party('buyer'),
-                note:               val('note'),
-                smsRequested:       val('smsRequested'),
-                lines
-            };
-
-            const btn = document.getElementById('issueBtn');
-            btn.disabled = true;
-            btn.textContent = '처리 중...';
-            try {
-                const res = await fetch('invoices/issue', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(body)
-                });
-                const data = await res.json();
-                if (data.success) {
-                    showModal(true, '역발행이 완료되었습니다.', data.approvalNumber ? '승인번호: ' + data.approvalNumber : '');
-                } else {
-                    showModal(false, data.message || '오류가 발생했습니다.', data.code ? '오류코드: ' + data.code : '');
-                }
-            } catch (e) {
-                showModal(false, '요청 중 오류가 발생했습니다.', e.message);
-            } finally {
-                btn.disabled = false;
-                btn.textContent = '세금계산서 역발행';
-            }
-        }
-
-        // ── 조회 탭
-        function fmt(n) { return (n ?? 0).toLocaleString(); }
-        function esc(v) {
-            return String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-        }
-
-        // ── 조회 탭 페이징
-        const LIST_PAGE_SIZE = 10;
-        let listData = [];
-        let listCurrent = 1;
-
-        function renderListPage(page) {
-            listCurrent = page;
-            const tbody = document.getElementById('listBody');
-            tbody.innerHTML = '';
-            const start = (page - 1) * LIST_PAGE_SIZE;
-            listData.slice(start, start + LIST_PAGE_SIZE).forEach((item, i) => {
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td>${start + i + 1}</td><td>${esc(item.writtenOn)}</td><td>${esc(item.issuedOn)}</td>
-                    <td style="font-size:11px">${esc(item.approvalNumber)}</td>
-                    <td>${esc(item.supplierName)}</td><td>${esc(item.buyerName)}</td>
-                    <td style="text-align:right">${fmt(item.supply)}</td>
-                    <td style="text-align:right">${fmt(item.tax)}</td>
-                    <td style="text-align:right"><b>${fmt(item.total)}</b></td>
-                    <td>${esc(item.invoiceKindName)}</td><td>${esc(item.issueModeName)}</td>`;
-                tbody.appendChild(tr);
-            });
-            renderListPager();
-        }
-
-        function renderListPager() {
-            const total = Math.ceil(listData.length / LIST_PAGE_SIZE);
-            const pager = document.getElementById('listPager');
-            if (total <= 1) { pager.innerHTML = ''; return; }
-
-            const WINDOW = 5;
-            let start = Math.max(1, listCurrent - Math.floor(WINDOW / 2));
-            let end   = Math.min(total, start + WINDOW - 1);
-            if (end - start < WINDOW - 1) start = Math.max(1, end - WINDOW + 1);
-
-            let html = `<button ${listCurrent === 1 ? 'disabled' : ''} onclick="renderListPage(${listCurrent - 1})">◀</button>`;
-            for (let p = start; p <= end; p++) {
-                html += `<button class="${p === listCurrent ? 'active' : ''}" onclick="renderListPage(${p})">${p}</button>`;
-            }
-            html += `<button ${listCurrent === total ? 'disabled' : ''} onclick="renderListPage(${listCurrent + 1})">▶</button>`;
-            pager.innerHTML = html;
-        }
-
-        async function listSearch() {
-            const body = {
-                invoiceKind:  document.getElementById('l-invoiceKind').value,
-                direction:    document.getElementById('l-direction').value,
-                issueMode:    document.getElementById('l-issueMode').value,
-                includeLines: document.getElementById('l-includeLines').value,
-            };
-            const meta     = document.getElementById('listMeta');
-            const tableWrap = document.getElementById('listTableWrap');
-            const rawDiv   = document.getElementById('listRawResult');
-            const pager    = document.getElementById('listPager');
-            meta.style.display = 'none'; tableWrap.style.display = 'none'; pager.innerHTML = '';
-            rawDiv.style.display = 'block'; rawDiv.textContent = '조회 중...';
-            try {
-                const res = await fetch('invoices/list', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-                });
-                const data = await res.json();
-                rawDiv.style.display = 'none';
-                if (!data.success) {
-                    rawDiv.style.display = 'block'; rawDiv.textContent = JSON.stringify(data, null, 2); return;
-                }
-                listData = data.rows ?? [];
-                meta.style.display = 'block';
-                meta.innerHTML = `총 <span>${listData.length}</span>건`;
-                tableWrap.style.display = 'block';
-                renderListPage(1);
-            } catch (e) { rawDiv.style.display = 'block'; rawDiv.textContent = '오류: ' + e.message; }
-        }
-
-        // ── 상태 조회 탭
-        async function stateSearch() {
-            const body = {
-                dateBasis:   document.getElementById('s-dateBasis').value,
-                from:        val('s-from').replace(/-/g, ''),
-                to:          val('s-to').replace(/-/g, ''),
-                requesterId: val('s-requesterId'),
-            };
-            const meta = document.getElementById('stateMeta');
-            const tableWrap = document.getElementById('stateTableWrap');
-            const rawDiv = document.getElementById('stateRawResult');
-            meta.style.display = 'none'; tableWrap.style.display = 'none';
-            rawDiv.style.display = 'block'; rawDiv.textContent = '조회 중...';
-            try {
-                const res = await fetch('invoices/state', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-                });
-                const data = await res.json();
-                rawDiv.style.display = 'none';
-                if (!data.success) {
-                    rawDiv.style.display = 'block'; rawDiv.textContent = JSON.stringify(data, null, 2); return;
-                }
-                meta.style.display = 'block';
-                meta.innerHTML = `총 <span>${data.totalCount ?? 0}</span>건 조회`;
-                const tbody = document.getElementById('stateBody');
-                tbody.innerHTML = '';
-                (data.rows ?? []).forEach((item, idx) => {
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td>${idx+1}</td><td>${esc(item.requesterId)}</td><td>${esc(item.issuedOn)}</td>
-                        <td>${esc(item.stateCode)}</td><td>${esc(item.stateName)}</td><td>${esc(item.stateAt)}</td>
-                        <td>${esc(item.outcomeCode)}</td><td>${esc(item.outcomeMessage)}</td>
-                        <td>${esc(item.deleted)}</td><td style="font-size:11px">${esc(item.issuanceId)}</td>`;
-                    tbody.appendChild(tr);
-                });
-                tableWrap.style.display = 'block';
-            } catch (e) { rawDiv.style.display = 'block'; rawDiv.textContent = '오류: ' + e.message; }
-        }
-
-        // ── 결과 모달
-        function showModal(success, msg, sub) {
-            document.getElementById('modalIcon').textContent  = success ? '✓' : '✕';
-            document.getElementById('modalTitle').textContent = success ? '역발행 완료' : '역발행 실패';
-            document.getElementById('modalMsg').textContent   = msg;
-            document.getElementById('modalSub').textContent   = sub || '';
-            document.getElementById('modalBox').className     = 'modal-box ' + (success ? 'modal-success' : 'modal-error');
-            document.getElementById('resultModal').classList.add('open');
-        }
-        function closeModal(e) {
-            if (e && e.target !== document.getElementById('resultModal')) return;
-            document.getElementById('resultModal').classList.remove('open');
-        }
-
-        // 작성일자 오늘 날짜 세팅
-        document.getElementById('writtenOn').value = todayStr();
-
-        // 상태 조회 기본 날짜: 이번 달 1일 ~ 오늘
-        (() => {
-            const now = new Date();
-            const pad = n => String(n).padStart(2, '0');
-            const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-            const firstDay = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
-            document.getElementById('s-from').value = firstDay;
-            document.getElementById('s-to').value   = today;
-        })();
-
-        // 상태 조회 날짜 범위 31일 초과 검증
-        (() => {
-            function checkDateRange(changed) {
-                const s = document.getElementById('s-from').value;
-                const e = document.getElementById('s-to').value;
-                if (!s || !e) return;
-                const diff = (new Date(e) - new Date(s)) / (1000 * 60 * 60 * 24);
-                if (diff < 0) {
-                    alert('종료일은 시작일보다 이전일 수 없습니다.');
-                    document.getElementById(changed).value = '';
-                } else if (diff > 31) {
-                    alert('조회 기간은 최대 31일까지 가능합니다.');
-                    document.getElementById(changed).value = '';
-                }
-            }
-            document.getElementById('s-from').addEventListener('change', () => checkDateRange('s-from'));
-            document.getElementById('s-to').addEventListener('change',   () => checkDateRange('s-to'));
-        })();
-
-        // 기본 품목 1행
-        addItem();
-
-        // 로그인 사용자 정보 자동 입력
-        fetch('me')
-            .then(res => res.ok ? res.json() : null)
-            .then(user => {
-                if (!user) return;
-                document.getElementById('buyerContact').value       = user.name || '';
-                document.getElementById('buyerEmail').value    = user.email  || '';
-                document.getElementById('requesterId').value   = user.userId  || '';
-                document.getElementById('s-requesterId').value = user.userId  || '';
-            });
-    </script>
+<script src="app.js"></script>
 </body>
 </html>

@@ -17,3 +17,6 @@ config/*
 .vscode/
 .claude/
 .DS_Store
+
+# 개인 작업 메모
+README_DEV.md
